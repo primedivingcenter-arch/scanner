@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="غطسات">
+<title>غطسات</title>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+<style>
+body{font-family:sans-serif;margin:0;padding:20px;text-align:center;background:#eef7f8;color:#06333d}
+video{width:100%;max-width:420px;border-radius:12px;background:#000}
+button,input{box-sizing:border-box;width:100%;max-width:420px;font-size:20px;padding:16px;margin:8px 0;border-radius:10px;border:1px solid #7aa7b0}
+button{background:#06606f;color:#fff;border:0}
+[hidden]{display:none}
+#msg{font-size:22px;font-weight:bold;min-height:1.5em}
+</style>
+</head>
+<body>
+<div id="login" hidden>
+  <h2>اكتب الرقم السري</h2>
+  <input id="pin" type="tel" autocomplete="off">
+  <button id="save">دخول</button>
+</div>
+<div id="main" hidden>
+  <video id="video" playsinline muted></video>
+  <p id="msg"></p>
+  <button id="scan">سكان غطسة</button>
+  <button id="again" hidden>دي غطسة جديدة</button>
+  <button id="logout">تغيير المدرب</button>
+</div>
+<script>
+const API = 'https://script.google.com/macros/s/AKfycbx2g-dp4CQnKebXLwLLEp-jtpNoYCOhVueXfCa6FvVgrtGnp6cyWMSkym0aWTzb1j0F/exec';
+const $ = id => document.getElementById(id);
+const canvas = document.createElement('canvas');
+let stream = null, lastCode = '';
+
+function view() {
+  const logged = !!localStorage.getItem('pin');
+  $('login').hidden = logged;
+  $('main').hidden = !logged;
+}
+function stop() {
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  stream = null;
+  $('video').hidden = true;
+}
+async function start() {
+  $('again').hidden = true;
+  $('msg').textContent = 'وجّه الكاميرا على الـ QR';
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({video: {facingMode: 'environment'}});
+    $('video').srcObject = stream;
+    $('video').hidden = false;
+    await $('video').play();
+    requestAnimationFrame(tick);
+  } catch (e) {
+    stop();
+    $('msg').textContent = 'الكاميرا ما فتحتش. اسمح للصفحة تستخدم الكاميرا.';
+  }
+}
+function tick() {
+  if (!stream) return;
+  const v = $('video');
+  if (v.videoWidth) {
+    canvas.width = v.videoWidth;
+    canvas.height = v.videoHeight;
+    const ctx = canvas.getContext('2d', {willReadFrequently: true});
+    ctx.drawImage(v, 0, 0);
+    const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const qr = jsQR(img.data, img.width, img.height);
+    const found = qr && qr.data.match(/[?&]diver=([A-Z0-9]+)/);
+    if (found) { stop(); lastCode = found[1]; send(false); return; }
+  }
+  requestAnimationFrame(tick);
+}
+async function send(force) {
+  $('again').hidden = true;
+  $('scan').disabled = true;
+  $('msg').textContent = 'جاري التسجيل...';
+  try {
+    const res = await fetch(API, {method: 'POST', body: JSON.stringify({code: lastCode, force: force, pin: localStorage.getItem('pin')})});
+    const r = await res.json();
+    if (r.needPin) {
+      localStorage.removeItem('pin');
+      view();
+      alert(r.msg);
+    } else {
+      $('msg').textContent = r.msg;
+      $('again').hidden = !r.again;
+    }
+  } catch (e) {
+    $('msg').textContent = 'مفيش رد من السيرفر. راجع الشيت قبل ما تعيد السكان.';
+  }
+  $('scan').disabled = false;
+}
+$('save').onclick = () => {
+  const pin = $('pin').value.trim().replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+  if (!pin) return;
+  localStorage.setItem('pin', pin);
+  $('pin').value = '';
+  view();
+};
+$('logout').onclick = () => { stop(); localStorage.removeItem('pin'); view(); };
+$('scan').onclick = () => { stop(); start(); };
+$('again').onclick = () => send(true);
+$('video').hidden = true;
+view();
+</script>
+</body>
+</html>
