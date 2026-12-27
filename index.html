@@ -18,9 +18,10 @@ button{background:#06606f;color:#fff;border:0}
 </head>
 <body>
 <div id="login" hidden>
-  <h2>اكتب الرقم السري</h2>
-  <input id="pin" type="tel" autocomplete="off">
-  <button id="save">دخول</button>
+  <h2>تسجيل المدرب (مرة واحدة)</h2>
+  <input id="name" placeholder="الاسم">
+  <input id="phone" type="tel" placeholder="التليفون">
+  <button id="save">سجلني</button>
 </div>
 <div id="main" hidden>
   <video id="video" playsinline muted></video>
@@ -36,7 +37,7 @@ const canvas = document.createElement('canvas');
 let stream = null, lastCode = '';
 
 function view() {
-  const logged = !!localStorage.getItem('pin');
+  const logged = !!localStorage.getItem('token');
   $('login').hidden = logged;
   $('main').hidden = !logged;
 }
@@ -79,10 +80,10 @@ async function send(force) {
   $('scan').disabled = true;
   $('msg').textContent = 'جاري التسجيل...';
   try {
-    const res = await fetch(API, {method: 'POST', body: JSON.stringify({code: lastCode, force: force, pin: localStorage.getItem('pin')})});
+    const res = await fetch(API, {method: 'POST', body: JSON.stringify({code: lastCode, force: force, token: localStorage.getItem('token')})});
     const r = await res.json();
-    if (r.needPin) {
-      localStorage.removeItem('pin');
+    if (r.needRegister) {
+      localStorage.removeItem('token');
       view();
       alert(r.msg);
     } else {
@@ -94,14 +95,23 @@ async function send(force) {
   }
   $('scan').disabled = false;
 }
-$('save').onclick = () => {
-  const pin = $('pin').value.trim().replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
-  if (!pin) return;
-  localStorage.setItem('pin', pin);
-  $('pin').value = '';
-  view();
+$('save').onclick = async () => {
+  const name = $('name').value.trim(), phone = $('phone').value.trim();
+  if (!name || !phone) return alert('اكتب الاسم والتليفون');
+  $('save').disabled = true;
+  try {
+    const res = await fetch(API, {method: 'POST', body: JSON.stringify({action: 'register', name: name, phone: phone})});
+    const r = await res.json();
+    if (!r.token) throw new Error(r.msg);
+    localStorage.setItem('token', r.token);
+    view();
+    $('msg').textContent = 'اتسجلت ✅ استنى موافقة المدير';
+  } catch (e) {
+    alert('التسجيل ما تمش. جرب تاني. ' + e.message);
+  }
+  $('save').disabled = false;
 };
-$('logout').onclick = () => { stop(); localStorage.removeItem('pin'); view(); };
+$('logout').onclick = () => { if (!confirm('تمسح تسجيل المدرب من الموبايل ده؟')) return; stop(); localStorage.removeItem('token'); view(); };
 $('scan').onclick = () => { stop(); start(); };
 $('again').onclick = () => send(true);
 $('video').hidden = true;
