@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="ar" dir="rtl">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Dives Record">
-<title>غطسات</title>
+<meta name="apple-mobile-web-app-title" content="Dive Log">
+<title>7 Heaven Dive Log</title>
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
 <style>
 body{font-family:sans-serif;margin:0;padding:20px;text-align:center;background:#eef7f8;color:#06333d}
@@ -18,17 +18,18 @@ button{background:#06606f;color:#fff;border:0}
 </head>
 <body>
 <div id="login" hidden>
-  <h2>Diver Regester (Only One Time)</h2>
-  <input id="name" placeholder="Name">
-  <input id="phone" type="tel" placeholder="Phone Number">
-  <button id="save">Add Me </button>
+  <h2>Instructor Registration</h2>
+  <p>You only need to do this once.</p>
+  <input id="name" placeholder="Full name">
+  <input id="phone" type="tel" placeholder="Phone number">
+  <button id="save">Register</button>
 </div>
 <div id="main" hidden>
   <video id="video" playsinline muted></video>
   <p id="msg"></p>
-  <button id="scan"> Scan Dive </button>
-  <button id="again" hidden>New Dive</button>
-  <button id="logout">Change Diver</button>
+  <button id="scan">Scan Dive</button>
+  <button id="again" hidden>Log as a New Dive</button>
+  <button id="logout">Switch Instructor</button>
 </div>
 <script>
 const API = 'https://script.google.com/macros/s/AKfycbx2g-dp4CQnKebXLwLLEp-jtpNoYCOhVueXfCa6FvVgrtGnp6cyWMSkym0aWTzb1j0F/exec';
@@ -48,7 +49,7 @@ function stop() {
 }
 async function start() {
   $('again').hidden = true;
-  $('msg').textContent = 'وجّه الكاميرا على الـ QR';
+  $('msg').textContent = 'Point the camera at the diver’s QR code';
   try {
     stream = await navigator.mediaDevices.getUserMedia({video: {facingMode: 'environment'}});
     $('video').srcObject = stream;
@@ -57,7 +58,7 @@ async function start() {
     requestAnimationFrame(tick);
   } catch (e) {
     stop();
-    $('msg').textContent = 'الكاميرا ما فتحتش. اسمح للصفحة تستخدم الكاميرا.';
+    $('msg').textContent = 'Camera unavailable. Please allow camera access.';
   }
 }
 function tick() {
@@ -78,7 +79,7 @@ function tick() {
 async function send(force) {
   $('again').hidden = true;
   $('scan').disabled = true;
-  $('msg').textContent = 'جاري التسجيل...';
+  $('msg').textContent = 'Saving…';
   try {
     const res = await fetch(API, {method: 'POST', body: JSON.stringify({code: lastCode, force: force, token: localStorage.getItem('token')})});
     const r = await res.json();
@@ -91,13 +92,13 @@ async function send(force) {
       $('again').hidden = !r.again;
     }
   } catch (e) {
-    $('msg').textContent = 'مفيش رد من السيرفر. راجع الشيت قبل ما تعيد السكان.';
+    $('msg').textContent = 'No response from the server. Check with the office before scanning again.';
   }
   $('scan').disabled = false;
 }
 $('save').onclick = async () => {
   const name = $('name').value.trim(), phone = $('phone').value.trim();
-  if (!name || !phone) return alert('اكتب الاسم والتليفون');
+  if (!name || !phone) return alert('Please enter your name and phone number.');
   $('save').disabled = true;
   try {
     const res = await fetch(API, {method: 'POST', body: JSON.stringify({action: 'register', name: name, phone: phone})});
@@ -105,13 +106,13 @@ $('save').onclick = async () => {
     if (!r.token) throw new Error(r.msg);
     localStorage.setItem('token', r.token);
     view();
-    $('msg').textContent = 'اتسجلت ✅ استنى موافقة المدير';
+    $('msg').textContent = 'Registered ✅ Please wait for the manager’s approval.';
   } catch (e) {
-    alert('التسجيل ما تمش. جرب تاني. ' + e.message);
+    alert('Registration failed. Please try again. ' + e.message);
   }
   $('save').disabled = false;
 };
-$('logout').onclick = () => { if (!confirm('تمسح تسجيل المدرب من الموبايل ده؟')) return; stop(); localStorage.removeItem('token'); view(); };
+$('logout').onclick = () => { if (!confirm('Remove the instructor registration from this phone?')) return; stop(); localStorage.removeItem('token'); view(); };
 $('scan').onclick = () => { stop(); start(); };
 $('again').onclick = () => send(true);
 $('video').hidden = true;
