@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="غطسات">
+<meta name="apple-mobile-web-app-title" content="Dives Record">
 <title>غطسات</title>
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
 <style>
@@ -18,17 +18,17 @@ button{background:#06606f;color:#fff;border:0}
 </head>
 <body>
 <div id="login" hidden>
-  <h2>تسجيل المدرب (مرة واحدة)</h2>
-  <input id="name" placeholder="الاسم">
-  <input id="phone" type="tel" placeholder="التليفون">
-  <button id="save">سجلني</button>
+  <h2>Diver Regester (Only One Time)</h2>
+  <input id="name" placeholder="Name">
+  <input id="phone" type="tel" placeholder="Phone Number">
+  <button id="save">Add Me </button>
 </div>
 <div id="main" hidden>
   <video id="video" playsinline muted></video>
   <p id="msg"></p>
-  <button id="scan">سكان غطسة</button>
-  <button id="again" hidden>دي غطسة جديدة</button>
-  <button id="logout">تغيير المدرب</button>
+  <button id="scan"> Scan Dive </button>
+  <button id="again" hidden>New Dive</button>
+  <button id="logout">Change Diver</button>
 </div>
 <script>
 const API = 'https://script.google.com/macros/s/AKfycbx2g-dp4CQnKebXLwLLEp-jtpNoYCOhVueXfCa6FvVgrtGnp6cyWMSkym0aWTzb1j0F/exec';
